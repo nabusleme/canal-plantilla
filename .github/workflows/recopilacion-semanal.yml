@@ -1,0 +1,75 @@
+# Junta los Shorts públicos de los últimos días en un video horizontal y lo sube como PRIVADO.
+# Solo a mano: pestaña Actions > "Recopilación semanal" > Run workflow.
+# (Para que vuelva a ser automático cada domingo, agrega bajo "on:":
+#    schedule:
+#      - cron: "0 15 * * 0"   # domingo 12:00 en Chile con horario de verano)
+name: Recopilación semanal
+
+on:
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: "Cuántos días hacia atrás juntar"
+        required: false
+        default: "7"
+
+permissions:
+  contents: write # para guardar recopilaciones.json
+
+# Mismo grupo que el video diario: nunca corren al mismo tiempo (ambos guardan archivos en el repo)
+concurrency:
+  group: video-diario
+  cancel-in-progress: false
+
+jobs:
+  recopilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: America/Santiago
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: automatizacion/requirements.txt
+
+      - name: Instalar dependencias
+        run: |
+          pip install -r automatizacion/requirements.txt
+          cd video && npm ci && npx remotion browser ensure
+
+      - name: Armar y subir la recopilación (privada)
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PARA_NINOS: ${{ vars.YT_PARA_NINOS }}
+          DIAS: ${{ inputs.dias || '7' }}
+          PYTHONIOENCODING: utf-8
+        run: python automatizacion/recopilacion.py --dias "$DIAS"
+
+      - name: Guardar registro
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f recopilaciones.json ]; then git add recopilaciones.json; fi
+          git diff --cached --quiet || (git commit -m "Recopilación del $(date +%F)" && git pull --rebase && git push)
+
+      - name: Guardar el video como respaldo (14 días)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recopilacion-${{ github.run_number }}
+          path: salida/recopilacion_*/
+          retention-days: 14
+          if-no-files-found: ignore

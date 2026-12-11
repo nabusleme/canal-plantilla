@@ -1,0 +1,78 @@
+{
+ "nombre": "Pompón Curioso",
+ "marca": {
+  "linea1": "POMPÓN",
+  "linea2": "CURIOSO",
+  "lema": "Datos curiosos en menos de 1 minuto"
+ },
+ "estilo": {
+  "tema": "clasico"
+ },
+ "personaje": {
+  "nombre": "Pompón",
+  "descripcion": "un personaje tierno y entusiasta (cabeza blanca, gorro y bufanda azules)"
+ },
+ "idioma": "Español latino neutro",
+ "publico": "todo público",
+ "contenido_para_ninos": false,
+ "temas": "ciencia, animales, espacio, cuerpo humano, planeta Tierra, inventos e historia",
+ "cierre_dato": "¡Sígueme para más datos curiosos!",
+ "cierre_trivia": "¿Acertaste? ¡Cuéntame en los comentarios y sígueme para más preguntas!",
+ "palabra_salto": "sígueme",
+ "etiqueta_dato": "DATO CURIOSO",
+ "etiqueta_trivia": "TRIVIA",
+ "hashtags": "#Shorts #DatosCuriosos #PompónCurioso #SabíasQue",
+ "hashtags_largo": "#DatosCuriosos #PompónCurioso #SabíasQue #Curiosidades",
+ "temas_trivia_larga": [
+  [
+   "animales",
+   "DE ANIMALES"
+  ],
+  [
+   "el espacio",
+   "DEL ESPACIO"
+  ],
+  [
+   "el cuerpo humano",
+   "DEL CUERPO"
+  ],
+  [
+   "el planeta Tierra",
+   "DE LA TIERRA"
+  ],
+  [
+   "el océano y sus criaturas",
+   "DEL OCÉANO"
+  ],
+  [
+   "los dinosaurios",
+   "DE DINOSAURIOS"
+  ],
+  [
+   "inventos y tecnología",
+   "DE INVENTOS"
+  ],
+  [
+   "historia",
+   "DE HISTORIA"
+  ],
+  [
+   "comida y cocina",
+   "DE COMIDA"
+  ],
+  [
+   "insectos y bichos",
+   "DE BICHOS"
+  ],
+  [
+   "geografía del mundo",
+   "DEL MUNDO"
+  ]
+ ],
+ "categoria_youtube": "27",
+ "voz": {
+  "nombre": "es-MX-JorgeNeural",
+  "velocidad": "+5%",
+  "tono": "+10Hz"
+ }
+}

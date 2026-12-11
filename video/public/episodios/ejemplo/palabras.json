@@ -1,0 +1,315 @@
+{
+ "texto": "¿Sabías que el pulpo tiene tres corazones? Dos de ellos bombean sangre a las branquias, y el tercero la lleva al resto del cuerpo. Y su sangre es azul, como mi gorro, porque usa cobre en vez de hierro para transportar el oxígeno. Lo más curioso: cuando nada, su corazón principal se detiene. Por eso prefiere arrastrarse. ¡Sígueme para más datos curiosos!",
+ "palabras": [
+  {
+   "texto": "Sabías",
+   "inicio": 0.097625,
+   "fin": 0.597625
+  },
+  {
+   "texto": "que",
+   "inicio": 0.609541,
+   "fin": 0.704791
+  },
+  {
+   "texto": "el",
+   "inicio": 0.716666,
+   "fin": 0.823791
+  },
+  {
+   "texto": "pulpo",
+   "inicio": 0.835708,
+   "fin": 1.145249
+  },
+  {
+   "texto": "tiene",
+   "inicio": 1.157125,
+   "fin": 1.430916
+  },
+  {
+   "texto": "tres",
+   "inicio": 1.442875,
+   "fin": 1.704791
+  },
+  {
+   "texto": "corazones",
+   "inicio": 1.716666,
+   "fin": 2.419041
+  },
+  {
+   "texto": "Dos",
+   "inicio": 3.238083,
+   "fin": 3.488083
+  },
+  {
+   "texto": "de",
+   "inicio": 3.5,
+   "fin": 3.630958
+  },
+  {
+   "texto": "ellos",
+   "inicio": 3.642875,
+   "fin": 3.928583
+  },
+  {
+   "texto": "bombean",
+   "inicio": 3.940458,
+   "fin": 4.357124
+  },
+  {
+   "texto": "sangre",
+   "inicio": 4.369041,
+   "fin": 4.726166
+  },
+  {
+   "texto": "a",
+   "inicio": 4.738083,
+   "fin": 4.761874
+  },
+  {
+   "texto": "las",
+   "inicio": 4.773791,
+   "fin": 4.952374
+  },
+  {
+   "texto": "branquias",
+   "inicio": 4.964291,
+   "fin": 5.476207
+  },
+  {
+   "texto": "y",
+   "inicio": 5.726208,
+   "fin": 5.821458
+  },
+  {
+   "texto": "el",
+   "inicio": 5.833333,
+   "fin": 5.940458
+  },
+  {
+   "texto": "tercero",
+   "inicio": 5.952375,
+   "fin": 6.392833
+  },
+  {
+   "texto": "la",
+   "inicio": 6.40475,
+   "fin": 6.5
+  },
+  {
+   "texto": "lleva",
+   "inicio": 6.511916,
+   "fin": 6.809541
+  },
+  {
+   "texto": "al",
+   "inicio": 6.821416,
+   "fin": 6.916666
+  },
+  {
+   "texto": "resto",
+   "inicio": 6.928583,
+   "fin": 7.249999
+  },
+  {
+   "texto": "del",
+   "inicio": 7.261916,
+   "fin": 7.404791
+  },
+  {
+   "texto": "cuerpo",
+   "inicio": 7.416666,
+   "fin": 7.845249
+  },
+  {
+   "texto": "Y",
+   "inicio": 8.666666,
+   "fin": 8.773791
+  },
+  {
+   "texto": "su",
+   "inicio": 8.785708,
+   "fin": 8.916666
+  },
+  {
+   "texto": "sangre",
+   "inicio": 8.928583,
+   "fin": 9.309541
+  },
+  {
+   "texto": "es",
+   "inicio": 9.321416,
+   "fin": 9.452374
+  },
+  {
+   "texto": "azul",
+   "inicio": 9.464291,
+   "fin": 9.821416
+  },
+  {
+   "texto": "como",
+   "inicio": 10.071416,
+   "fin": 10.297624
+  },
+  {
+   "texto": "mi",
+   "inicio": 10.309541,
+   "fin": 10.416666
+  },
+  {
+   "texto": "gorro",
+   "inicio": 10.428583,
+   "fin": 10.797624
+  },
+  {
+   "texto": "porque",
+   "inicio": 11.09525,
+   "fin": 11.369041
+  },
+  {
+   "texto": "usa",
+   "inicio": 11.380958,
+   "fin": 11.619041
+  },
+  {
+   "texto": "cobre",
+   "inicio": 11.630958,
+   "fin": 11.928583
+  },
+  {
+   "texto": "en",
+   "inicio": 11.940458,
+   "fin": 12.047583
+  },
+  {
+   "texto": "vez",
+   "inicio": 12.059541,
+   "fin": 12.249999
+  },
+  {
+   "texto": "de",
+   "inicio": 12.261916,
+   "fin": 12.333332
+  },
+  {
+   "texto": "hierro",
+   "inicio": 12.34525,
+   "fin": 12.678583
+  },
+  {
+   "texto": "para",
+   "inicio": 12.690458,
+   "fin": 12.904749
+  },
+  {
+   "texto": "transportar",
+   "inicio": 12.916666,
+   "fin": 13.547624
+  },
+  {
+   "texto": "el",
+   "inicio": 13.559541,
+   "fin": 13.642874
+  },
+  {
+   "texto": "oxígeno",
+   "inicio": 13.65475,
+   "fin": 14.226166
+  },
+  {
+   "texto": "Lo",
+   "inicio": 15.047625,
+   "fin": 15.202375
+  },
+  {
+   "texto": "más",
+   "inicio": 15.214291,
+   "fin": 15.440499
+  },
+  {
+   "texto": "curioso",
+   "inicio": 15.452375,
+   "fin": 15.976166
+  },
+  {
+   "texto": "cuando",
+   "inicio": 16.226208,
+   "fin": 16.476208
+  },
+  {
+   "texto": "nada",
+   "inicio": 16.488083,
+   "fin": 16.821416
+  },
+  {
+   "texto": "su",
+   "inicio": 17.071416,
+   "fin": 17.202374
+  },
+  {
+   "texto": "corazón",
+   "inicio": 17.214291,
+   "fin": 17.642874
+  },
+  {
+   "texto": "principal",
+   "inicio": 17.65475,
+   "fin": 18.166666
+  },
+  {
+   "texto": "se",
+   "inicio": 18.178583,
+   "fin": 18.297624
+  },
+  {
+   "texto": "detiene",
+   "inicio": 18.309541,
+   "fin": 18.797624
+  },
+  {
+   "texto": "Por",
+   "inicio": 19.630958,
+   "fin": 19.785708
+  },
+  {
+   "texto": "eso",
+   "inicio": 19.797625,
+   "fin": 20.0
+  },
+  {
+   "texto": "prefiere",
+   "inicio": 20.011916,
+   "fin": 20.392874
+  },
+  {
+   "texto": "arrastrarse",
+   "inicio": 20.40475,
+   "fin": 21.083333
+  },
+  {
+   "texto": "Sígueme",
+   "inicio": 21.90475,
+   "fin": 22.369041
+  },
+  {
+   "texto": "para",
+   "inicio": 22.380958,
+   "fin": 22.583333
+  },
+  {
+   "texto": "más",
+   "inicio": 22.59525,
+   "fin": 22.821458
+  },
+  {
+   "texto": "datos",
+   "inicio": 22.833333,
+   "fin": 23.154749
+  },
+  {
+   "texto": "curiosos",
+   "inicio": 23.166666,
+   "fin": 23.809541
+  }
+ ]
+}

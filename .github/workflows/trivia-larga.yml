@@ -1,0 +1,85 @@
+# Hace un video largo de trivia (preguntas nuevas, no las de los Shorts) y lo sube como PRIVADO.
+# Solo a mano: pestaña Actions > "Trivia larga" > Run workflow (eliges cantidad y tema).
+# (Para que vuelva a ser automático cada miércoles, agrega bajo "on:":
+#    schedule:
+#      - cron: "0 15 * * 3"   # miércoles 12:00 en Chile con horario de verano)
+name: Trivia larga
+
+on:
+  workflow_dispatch:
+    inputs:
+      preguntas:
+        description: "Cuántas preguntas (5 a 10)"
+        required: false
+        default: "8"
+      tema:
+        description: "Tema (vacío = rota entre los temas de canal.json)"
+        required: false
+
+permissions:
+  contents: write # para guardar trivias-largas.json (preguntas usadas)
+
+# Mismo grupo que el video diario y la recopilación: nunca corren al mismo tiempo
+concurrency:
+  group: video-diario
+  cancel-in-progress: false
+
+jobs:
+  trivia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TZ: America/Santiago
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: automatizacion/requirements.txt
+
+      - name: Instalar dependencias
+        run: |
+          pip install -r automatizacion/requirements.txt
+          cd video && npm ci && npx remotion browser ensure
+
+      - name: Escribir, armar y subir la trivia (privada)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PARA_NINOS: ${{ vars.YT_PARA_NINOS }}
+          PREGUNTAS: ${{ inputs.preguntas || '8' }}
+          TEMA: ${{ inputs.tema }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          if [ -n "$TEMA" ]; then
+            python automatizacion/trivia_larga.py --preguntas "$PREGUNTAS" --tema "$TEMA"
+          else
+            python automatizacion/trivia_larga.py --preguntas "$PREGUNTAS"
+          fi
+
+      - name: Guardar preguntas usadas
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f trivias-largas.json ]; then git add trivias-largas.json; fi
+          git diff --cached --quiet || (git commit -m "Trivia larga del $(date +%F)" && git pull --rebase && git push)
+
+      - name: Guardar el video como respaldo (14 días)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivia-${{ github.run_number }}
+          path: salida/trivia_*/
+          retention-days: 14
+          if-no-files-found: ignore

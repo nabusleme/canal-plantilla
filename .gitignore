@@ -1,0 +1,9 @@
+automatizacion/.env
+salida/
+video/node_modules/
+video/out/
+__pycache__/
+automatizacion/client_secret*.json
+automatizacion/token.json
+video/public/episodios/*
+!video/public/episodios/ejemplo/
