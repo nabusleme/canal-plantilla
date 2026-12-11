@@ -10,7 +10,14 @@
  },
  "personaje": {
   "nombre": "Pompón",
-  "descripcion": "un personaje tierno y entusiasta (cabeza blanca, gorro y bufanda azules)"
+  "descripcion": "un personaje tierno y entusiasta (cabeza blanca, gorro y bufanda azules)",
+  "aspecto": {
+   "piel": "blanco",
+   "forma": "redonda",
+   "sombrero": "gorro",
+   "accesorio": "bufanda",
+   "cara": "nada"
+  }
  },
  "idioma": "Español latino neutro",
  "publico": "todo público",
