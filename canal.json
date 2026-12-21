@@ -93,12 +93,5 @@
   "que_pasaria": "#QuéPasaríaSi",
   "trivia": "#Trivia",
   "dato": "#DatosCuriosos"
- },
- "personaje_3d": {
-  "piel": "#fbf8f2",
-  "principal": "#2f6bf0",
-  "gorro": true,
-  "bufanda": true,
-  "orejas": "ninguna"
  }
 }
