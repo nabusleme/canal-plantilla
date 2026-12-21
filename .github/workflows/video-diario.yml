@@ -1,4 +1,5 @@
-# Produce un Short del canal y lo sube a YouTube como PRIVADO.
+# Produce los Shorts del canal y los sube a YouTube como PRIVADOS (o programados para hacerse públicos solos, si
+# canal.json → "hora_publicar" tiene una hora). Cuántos al día, el formato y el estilo también salen de canal.json.
 # Corre solo todos los días (desde las 08:55 de Chile) y también a mano: pestaña Actions > "Video diario" > Run workflow.
 name: Video diario
 
@@ -16,14 +17,23 @@ on:
         description: "Tema del video (vacío = lo elige la IA)"
         required: false
       cantidad:
-        description: "Cuántos videos hacer"
+        description: "Cuántos videos hacer (el automático hace los de canal.json → videos_por_dia)"
         required: false
         default: "1"
       formato:
-        description: "Tipo de video (alternar = un día dato curioso, otro día trivia)"
+        description: "Tipo de video (alternar = el de canal.json → formato)"
         type: choice
-        options: [alternar, trivia, dato]
+        options: [alternar, que_pasaria, trivia, dato]
         default: alternar
+      estilo:
+        description: "Estilo (vacío = canal.json → estilo_video; mixto = fondos realistas con IA + personaje 3D)"
+        type: choice
+        options: ["", "mixto", "3d", "2d"]
+        default: ""
+      hora_publicar:
+        description: "Hora local en que se hace público solo (ej. 18:00). 'no' = queda privado. Vacío = canal.json"
+        required: false
+        default: ""
       automatico:
         description: "Déjalo en 'no'. (El reloj externo cron-job.org lo lanza con 'si': cuenta como el video automático del día)"
         type: choice
@@ -40,7 +50,7 @@ concurrency:
 jobs:
   producir:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 240 # el 3D se renderiza sin tarjeta de video (unos 25 a 40 min por Short)
     env:
       TZ: America/Santiago # fechas y carpetas con la hora de Chile
     steps:
@@ -94,24 +104,30 @@ jobs:
           pip install -r automatizacion/requirements.txt
           cd video && npm ci && npx remotion browser ensure
 
-      - name: Producir y subir a YouTube (privado)
+      - name: Producir y subir a YouTube
         if: steps.revisar.outputs.seguir == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }} # solo estilo mixto; sin ella sale en 3D
           YT_PARA_NINOS: ${{ vars.YT_PARA_NINOS }}
           TEMA: ${{ inputs.tema }}
-          CANTIDAD: ${{ inputs.cantidad || '1' }}
+          # el automático hace canal.json → videos_por_dia; uno lanzado a mano, los que pidas
+          CANTIDAD: ${{ (github.event_name != 'schedule' && inputs.automatico != 'si') && (inputs.cantidad || '1') || '' }}
+          ESTILO_DATO: ${{ inputs.estilo }}
+          FONDOS: ${{ inputs.estilo == 'mixto' && 'si' || '' }}
+          HORA_PUBLICAR: ${{ inputs.hora_publicar }}
           FORMATO: ${{ inputs.formato || 'alternar' }}
           PYTHONIOENCODING: utf-8
         run: |
-          if [ -n "$TEMA" ]; then
-            python automatizacion/producir.py --cantidad "$CANTIDAD" --formato "$FORMATO" --tema "$TEMA"
-          else
-            python automatizacion/producir.py --cantidad "$CANTIDAD" --formato "$FORMATO"
-          fi
+          if [ "$ESTILO_DATO" = "mixto" ]; then ESTILO_DATO=3d; fi
+          export ESTILO_DATO
+          ARGS=(--formato "$FORMATO")
+          if [ -n "$CANTIDAD" ]; then ARGS+=(--cantidad "$CANTIDAD"); fi
+          if [ -n "$TEMA" ]; then ARGS+=(--tema "$TEMA"); fi
+          python automatizacion/producir.py "${ARGS[@]}"
 
       - name: Marcar el automático de hoy como hecho
         if: success() && (github.event_name == 'schedule' || inputs.automatico == 'si') && steps.revisar.outputs.seguir == 'true'

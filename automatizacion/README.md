@@ -2,8 +2,8 @@
 
 Produce un YouTube Short completo sin intervención:
 
-1. **Guion** — Claude (`claude-opus-5-5`) elige un dato curioso que no se haya usado, escribe el
-   guion, el título, la descripción, las etiquetas, los momentos de animación y 2 a 4 ilustraciones
+1. **Guion** — Claude (`claude-opus-5-5`) elige un tema que no se haya usado (por defecto un
+   escenario "¿Qué pasaría si...?", ver `../canal.json` → `formato`), escribe el guion, el título, la descripción, las etiquetas, los momentos de animación y 2 a 4 ilustraciones
    en SVG con el estilo del canal.
 2. **Verificación** — una segunda llamada a Claude revisa cada dato. Si algo está mal, se reescribe
    (hasta 3 intentos). También se revisa la forma: largo, apertura, cierre y que los SVG sean seguros.
@@ -29,7 +29,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 python producir.py                  # un video, tema elegido por la IA
 python producir.py --tema "abejas"  # sobre un tema
 python producir.py --cantidad 3     # varios seguidos
-python producir.py --formato trivia # trivia con 3 opciones (dato | trivia | alternar; por defecto alterna)
+python producir.py --formato trivia # forzar un formato (que_pasaria | dato | trivia); por defecto el de canal.json
 python estadisticas.py              # informe de vistas y retención de cada video (solo lectura)
 python producir.py --ejemplo        # rehace el episodio de ejemplo (pulpo), sin IA
 python producir.py --rehacer <carpeta>  # rehace un video de salida con su guion, sin IA

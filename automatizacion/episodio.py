@@ -1,7 +1,9 @@
 """Convierte un guion + la voz en los datos (props) que usa el video de Remotion."""
 import unicodedata
 
-from canal import ETIQUETA_DATO, ETIQUETA_TRIVIA, PALABRA_SALTO  # ../canal.json
+from canal import CANAL, ETIQUETA_DATO, ETIQUETA_TRIVIA, PALABRA_SALTO  # ../canal.json
+
+ETIQUETA_QUE_PASARIA = CANAL.get("etiqueta_que_pasaria", "¿QUÉ PASARÍA SI...?")
 
 PUNTUACION = "¿?¡!.,:;\"'()«»…—-"
 
@@ -154,7 +156,7 @@ def construir(g: dict, palabras_tts: list[dict], boca: list[float], audio: str,
     momentos.update(extra_momentos or {})
     return {
         "audio": audio,
-        "etiqueta": etiqueta,
+        "etiqueta": ETIQUETA_QUE_PASARIA if g.get("formato") == "que_pasaria" and etiqueta == ETIQUETA_DATO else etiqueta,
         "palabras": palabras,
         "boca": boca,
         "finVoz": fin_voz,

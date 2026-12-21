@@ -3,9 +3,13 @@
   python producir.py                 → elige tema, escribe, verifica, genera voz y video
   python producir.py --tema "abejas" → sobre un tema dado
   python producir.py --cantidad 3    → varios seguidos
-  python producir.py --formato trivia → solo trivia (dato | trivia | alternar; por defecto alterna)
+  python producir.py --formato trivia → solo trivia (dato | que_pasaria | trivia; por defecto que_pasaria)
   python producir.py --ejemplo       → rehace el episodio de ejemplo (pulpo), sin IA
   python producir.py --rehacer CARPETA → rehace ese video con su guion.json, sin IA
+  python producir.py --estilo 2d     → dato curioso con el dibujo plano de antes (por defecto: 3d)
+
+Los datos curiosos salen en 3D (Claude elige las escenas, ver tomas3d.py); si algo del 3D falla,
+el video se hace igual en 2D. La trivia sigue en 2D.
 
 Cada video queda en ../salida/<fecha>_<tema>/ con video.mp4, publicar.txt y guion.json.
 """
@@ -138,9 +142,112 @@ def voz_trivia(antes: str, despues: str, carpeta: Path):
     return pal_a, pal_d, boca, {"desde": inicio_pausa, "hasta": desfase}
 
 
-def renderizar(props: Path, salida_mp4: Path) -> None:
-    log("Renderizando video...")
-    correr([NPX, "remotion", "render", "Short", str(salida_mp4), f"--props={props}", "--log=error"])
+# canal.json → "estilo_video": "2d" (el dibujo plano), "3d" (escenas 3D hechas por código) o "mixto" (fondos
+# realistas con IA y el personaje 3D encima; necesita GEMINI_API_KEY). Si algo falla, baja al siguiente: mixto → 3d → 2d.
+from canal import CANAL, FORMATO  # ../canal.json
+_ESTILO_CANAL = CANAL.get("estilo_video", "2d")
+FONDOS = (os.environ.get("FONDOS") or ("si" if _ESTILO_CANAL == "mixto" else "no")) != "no"
+ESTILO = os.environ.get("ESTILO_DATO") or ("2d" if _ESTILO_CANAL == "2d" else "3d")  # lo cambia --estilo
+
+# Música y efectos de sonido (opcionales): los archivos que dejes en sonidos/musica y sonidos/efectos.
+# Si las carpetas están vacías, el video sale igual que antes (solo la voz). Ver sonidos/LEEME.md.
+SONIDOS = BASE / "sonidos"
+FORMATOS_AUDIO = (".mp3", ".wav", ".m4a", ".ogg")
+TIPOS_EFECTO = ("whoosh", "pop", "ding", "boing")
+
+
+def _audios(carpeta: Path) -> list[Path]:
+    if not carpeta.is_dir():
+        return []
+    return sorted(f for f in carpeta.iterdir() if f.is_file() and f.suffix.lower() in FORMATOS_AUDIO)
+
+
+def agregar_sonidos(datos: dict, id_: str) -> None:
+    """Elige una pista de música (distinta cada día) y los efectos disponibles, y los deja junto al episodio."""
+    carpeta_ep = EPISODIOS / id_
+    pistas = _audios(SONIDOS / "musica")
+    if pistas:
+        pista = pistas[sum(map(ord, id_)) % len(pistas)]  # cambia con cada video, sin azar
+        shutil.copy(pista, carpeta_ep / f"musica{pista.suffix.lower()}")
+        datos["musica"] = f"episodios/{id_}/musica{pista.suffix.lower()}"
+    efectos: dict[str, list[str]] = {}
+    for f in _audios(SONIDOS / "efectos"):
+        tipo = next((t for t in TIPOS_EFECTO if f.stem.lower().startswith(t)), None)
+        if tipo:
+            nombre = f"efecto_{tipo}_{len(efectos.get(tipo, []))}{f.suffix.lower()}"
+            shutil.copy(f, carpeta_ep / nombre)
+            efectos.setdefault(tipo, []).append(f"episodios/{id_}/{nombre}")
+    if efectos:
+        datos["efectos"] = efectos
+    if pistas or efectos:
+        log(f"Sonidos: {'música ' + pista.name if pistas else 'sin música'}, "
+            f"efectos {', '.join(f'{k} ({len(v)})' for k, v in efectos.items()) or 'ninguno'}")
+
+
+def renderizar(props: Path, salida_mp4: Path, composicion: str = "Short") -> None:
+    log(f"Renderizando video ({composicion})...")
+    extra = []
+    if composicion == "Short3D":  # con tarjeta de video en Windows; por software (CPU) en GitHub
+        extra = [gl_3d()]
+    correr([NPX, "remotion", "render", composicion, str(salida_mp4), f"--props={props}", "--log=error", *extra])
+
+
+def video_3d(g: dict, id_: str, destino: Path) -> bool:
+    """Arma las tomas 3D (las escribe Claude la primera vez y quedan en el guion) y renderiza.
+    Devuelve False si algo falla, para hacer el video en 2D."""
+    from tomas3d import ajustar_animales, con_tiempos, escribir_tomas, textos_frases, tramos_frases
+    import fondos
+    props = EPISODIOS / id_ / "episodio.json"
+    try:
+        datos = json.loads(props.read_text(encoding="utf-8"))
+        if not g.get("tomas3d"):
+            frases = textos_frases(datos["palabras"])
+            if g.get("formato") == "trivia":
+                # pregunta, opciones, cuenta y "¡Es la B…!": el personaje pensando a la derecha (las tarjetas
+                # van a la izquierda). Claude arma las tomas solo para la explicación y el cierre.
+                revela = datos["trivia"]["revela"]
+                k = sum(1 for a, _ in tramos_frases(datos["palabras"]) if a < revela - 0.05) + 1
+                k = min(k, len(frases) - 1)
+                g["tomas3d"] = [{"n": k, "escena": "pueblo", "accion": "piensa"}] + escribir_tomas(g, frases[k:], log)
+            elif FONDOS and fondos.disponible():
+                # estilo mixto (desde 2026-12-14): 1 a 3 fondos realistas por frase con el personaje 3D encima
+                g["tomas3d"] = fondos.escribir_tomas_fotos(g, frases, log)
+            else:
+                g["tomas3d"] = escribir_tomas(g, frases, log)
+        if any(t.get("escena") == "foto" and not all((destino / "fotos" / f).exists()
+                                                     for f in (t.get("fotos") or [t.get("foto") or "-"]))
+               for t in g["tomas3d"]):
+            g["tomas3d"] = fondos.generar_fondos(g["tomas3d"], destino / "fotos", log)
+        # nada de animales que el guion no nombra; el animal del tema donde cabe
+        g["tomas3d"] = ajustar_animales(g["tomas3d"], g.get("tema", ""), g.get("guion", ""))
+        datos["tomas"] = con_tiempos(g["tomas3d"], datos)
+        # escena "foto": la imagen está en destino/fotos/ y Remotion la lee desde public/episodios/<id>/
+        for t in datos["tomas"]:
+            if t.get("foto"):
+                fotos = t.get("fotos") or [t["foto"]]
+                for f in fotos:
+                    shutil.copy(destino / "fotos" / f, EPISODIOS / id_ / f)
+                t["fotos"] = [f"episodios/{id_}/{f}" for f in fotos]
+                t["foto"] = t["fotos"][0]
+        # titular de los primeros segundos: lo mismo que dice la voz (los guiones antiguos no lo traen: la
+        # carátula). En la trivia, la pregunta en corto bajo el cartel TRIVIA (antes solo se oía)
+        datos["gancho"] = (g.get("titular") or g.get("miniatura") or "").strip()
+        try:
+            agregar_sonidos(datos, id_)
+        except Exception as e:  # noqa: BLE001 — sin música antes que sin video
+            log(f"No se pudieron agregar los sonidos ({type(e).__name__}: {e}). Sale solo con la voz.")
+            datos.pop("musica", None)
+            datos.pop("efectos", None)
+        props.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+        renderizar(props, destino / "video.mp4", "Short3D")
+        g["estilo"] = "3d"
+        return True
+    except Exception as e:  # noqa: BLE001 — cualquier falla del 3D: se hace en 2D
+        log(f"El 3D falló ({type(e).__name__}: {str(e)[:300]}). Se hace en 2D.")
+        with open(REGISTRO, "a", encoding="utf-8") as f:
+            traceback.print_exc(file=f)
+        g.pop("tomas3d", None)
+        return False
 
 
 def leer_historial() -> list[dict]:
@@ -148,16 +255,29 @@ def leer_historial() -> list[dict]:
 
 
 def siguiente_formato(historial: list[dict]) -> str:
-    """Alterna: si el último video fue trivia, toca dato curioso, y al revés."""
+    """Qué formato toca hoy. "¿Qué pasaría si...?" es el que más rinde en Shorts en español (medición de
+    diciembre de 2026: mediana de 860 mil vistas; 30 de los 50 más vistos eran de canales chicos).
+
+    canal.json → "formato": "que_pasaria" (lo recomendado), "dato", "trivia" o "alternar" (dato y trivia por turnos,
+    como la primera versión de la plantilla)."""
+    if FORMATO in ("que_pasaria", "dato", "trivia"):
+        return FORMATO
     ultimo = historial[-1].get("formato", "dato") if historial else "dato"
     return "dato" if ultimo == "trivia" else "trivia"
 
 
-def still(composicion: str, salida: Path, props: dict) -> None:
+def gl_3d() -> str:
+    """Con tarjeta de video en Windows; por software (CPU) en GitHub. GL_3D lo fuerza."""
+    return f"--gl={os.environ.get('GL_3D') or ('angle' if os.name == 'nt' else 'swangle')}"
+
+
+def still(composicion: str, salida: Path, props: dict, tres_d: bool = False) -> None:
     """Imagen fija de Remotion (JPG si la salida termina en .jpg: YouTube acepta hasta 2 MB)."""
     props_json = salida.with_suffix(".props.json")
     props_json.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
     extra = ["--image-format=jpeg", "--jpeg-quality=88"] if salida.suffix.lower() in (".jpg", ".jpeg") else []
+    if tres_d:
+        extra.append(gl_3d())
     try:
         correr([NPX, "remotion", "still", composicion, str(salida), f"--props={props_json}", "--log=error", *extra])
     finally:
@@ -167,12 +287,47 @@ def still(composicion: str, salida: Path, props: dict) -> None:
 def caratula_short(g: dict, destino: Path) -> None:
     """Carátula del Short: el primer dibujo, el texto corto de "miniatura" y el personaje sorprendido."""
     ilus = [i for i in g.get("ilustraciones", []) if i.get("svg")]
+    if g.get("formato") == "trivia":
+        # el reto y las 3 opciones, nunca la respuesta (los dibujos de la trivia la muestran: no van)
+        texto = g.get("miniatura") or "¿CUÁL ES?"
+        try:
+            still("MiniaturaTrivia3D", destino / "miniatura.jpg", {"texto": texto, "opciones": g["opciones"]}, tres_d=True)
+            return
+        except RuntimeError as ex:
+            log(f"No se pudo hacer la carátula 3D de la trivia, va la 2D: {str(ex)[:200]}")
+        ilus = []
     texto = g.get("miniatura") or (ilus[0]["etiqueta"] if ilus else g["titulo"])
+    if g.get("estilo") == "3d" and g.get("tomas3d"):  # la primera escena del video, congelada
+        primera = {k: v for k, v in g["tomas3d"][0].items() if k != "n"} | {"desde": 0, "hasta": 4}
+        try:
+            still("Miniatura3D", destino / "miniatura.jpg", {"texto": texto, "toma": primera}, tres_d=True)
+            return
+        except RuntimeError as ex:
+            log(f"No se pudo hacer la carátula 3D, va la 2D: {str(ex)[:200]}")
     try:
         still("MiniaturaShort", destino / "miniatura.jpg",
               {"texto": texto, "svg": ilus[0]["svg"] if ilus else None, "trivia": g.get("formato") == "trivia"})
     except RuntimeError as ex:  # sin carátula, YouTube elige un cuadro del video
         log(f"No se pudo hacer la carátula: {str(ex)[:200]}")
+
+
+def ultimas_respuestas(historial: list[dict], n: int = 2) -> list[int]:
+    """Posiciones (0=A, 1=B, 2=C) de las respuestas de las últimas n trivias, para no repetir letra."""
+    res = []
+    for h in reversed(historial):
+        if h.get("formato") != "trivia":
+            continue
+        letra = h.get("respuesta")
+        if letra is None:  # entradas antiguas: la letra está en su guion
+            guion = SALIDA / h.get("carpeta", "") / "guion.json"
+            if guion.exists():
+                c = json.loads(guion.read_text(encoding="utf-8")).get("correcta")
+                letra = "ABC"[c] if c in (0, 1, 2) else None
+        if letra in ("A", "B", "C"):
+            res.append("ABC".index(letra))
+        if len(res) >= n:
+            break
+    return res
 
 
 def producir_uno(tema: str | None, formato: str = "alternar") -> Path:
@@ -181,11 +336,12 @@ def producir_uno(tema: str | None, formato: str = "alternar") -> Path:
     historial = leer_historial()
     if formato == "alternar":
         formato = siguiente_formato(historial)
-    log(f"Formato: {'trivia' if formato == 'trivia' else 'dato curioso'}")
+    log("Formato: " + {"trivia": "trivia", "que_pasaria": "¿qué pasaría si...?"}.get(formato, "dato curioso"))
     largas = BASE / "trivias-largas.json"  # preguntas de los videos largos de trivia: tampoco se repiten
     usados = [h["tema"] for h in historial] + (
         [q for r in json.loads(largas.read_text(encoding="utf-8")) for q in r["preguntas"]] if largas.exists() else [])
-    g = escribir_guion(usados, tema, log=log, formato=formato)
+    g = escribir_guion(usados, tema, log=log, formato=formato,
+                       evitar_respuestas=ultimas_respuestas(historial) if formato == "trivia" else None)
     log(f"Guion aprobado: {g['titulo']}")
 
     id_ = f"{dt.datetime.now():%Y-%m-%d_%H%M}_{slug(g['tema'])}"
@@ -208,12 +364,16 @@ def producir_uno(tema: str | None, formato: str = "alternar") -> Path:
     )
     entrada = {"fecha": f"{dt.date.today()}", "formato": formato, "tema": g["tema"], "titulo": g["titulo"],
                "carpeta": id_}
+    if formato == "trivia":
+        entrada["respuesta"] = "ABC"[g["correcta"]]  # la próxima trivia no repite esta letra
     historial.append(entrada)
     HISTORIAL.write_text(json.dumps(historial, ensure_ascii=False, indent=1), encoding="utf-8")
     log(f"Listo: {destino}")
 
     if youtube.hay_credenciales():  # si falla, el video igual queda en la carpeta
         entrada["youtube"] = youtube.subir_carpeta(destino, log=log)
+        if entrada["youtube"] and youtube.ultimo_programado:  # así otra tanda no lo pisa a la misma hora
+            entrada["publica"] = youtube.ultimo_programado.isoformat(timespec="minutes")
         HISTORIAL.write_text(json.dumps(historial, ensure_ascii=False, indent=1), encoding="utf-8")
     return destino
 
@@ -258,10 +418,17 @@ def preparar_episodio(g: dict, id_: str, prefijo: str = "", sin_cierre: bool = F
     return datos
 
 
-def hacer_video(g: dict, id_: str, destino: Path) -> None:
-    """Voz + boca + datos del episodio + render a destino/video.mp4."""
+def hacer_video(g: dict, id_: str, destino: Path, estilo: str | None = None) -> None:
+    """Voz + boca + datos del episodio + render a destino/video.mp4.
+
+    estilo: "3d" o "2d". Si no se dice: el que ya tenga el guion, o ESTILO.
+    """
+    estilo = estilo or g.get("estilo") or ESTILO
     try:
         preparar_episodio(g, id_)
+        if estilo == "3d" and video_3d(g, id_, destino):
+            return
+        g["estilo"] = "2d"
         renderizar(EPISODIOS / id_ / "episodio.json", destino / "video.mp4")
     finally:
         shutil.rmtree(EPISODIOS / id_, ignore_errors=True)  # public/ liviano: Remotion lo copia en cada render
@@ -275,6 +442,7 @@ def rehacer(carpeta: str) -> None:
     g = json.loads((destino / "guion.json").read_text(encoding="utf-8"))
     log(f"Rehaciendo: {g['titulo']}")
     hacer_video(g, destino.name, destino)
+    (destino / "guion.json").write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
     log(f"Listo: {destino}")
 
 
@@ -290,14 +458,20 @@ def rehacer_ejemplo() -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Produce Shorts del canal")
     ap.add_argument("--tema", help="tema del video (si no, lo elige la IA)")
-    ap.add_argument("--cantidad", type=int, default=1)
-    ap.add_argument("--formato", choices=["alternar", "dato", "trivia"], default="alternar",
-                    help="dato curioso, trivia, o alternar entre ambos (por defecto)")
+    ap.add_argument("--cantidad", type=int, default=int(CANAL.get("videos_por_dia", 1)),
+                    help='cuántos videos (por defecto canal.json → "videos_por_dia")')
+    ap.add_argument("--formato", choices=["alternar", "dato", "que_pasaria", "trivia"], default="alternar",
+                    help="alternar = el formato de canal.json (lo normal); o forzar ¿qué pasaría si...?, dato curioso o trivia")
     ap.add_argument("--ejemplo", action="store_true", help="rehace el episodio de ejemplo del pulpo")
     ap.add_argument("--rehacer", metavar="CARPETA", help="rehace el video de una carpeta de salida, sin IA")
+    ap.add_argument("--estilo", choices=["3d", "2d"], help="estilo de los datos curiosos (por defecto 3d)")
     args = ap.parse_args()
+    global ESTILO
+    if args.estilo:
+        ESTILO = args.estilo
 
     if args.rehacer:
+        cargar_env()  # el 3D puede pedir a Claude la lista de tomas
         rehacer(args.rehacer)
         return 0
     if args.ejemplo:
@@ -324,6 +498,10 @@ def main() -> int:
                 log(f"ERROR ({nombre}): {e}")
                 with open(REGISTRO, "a", encoding="utf-8") as f:
                     traceback.print_exc(file=f)
+    if errores and errores < args.cantidad:
+        # alguno sí salió: no se marca como fallido, para que el automático no repita los que ya están
+        log(f"AVISO: {errores} de {args.cantidad} videos fallaron (ver {REGISTRO.name}).")
+        return 0
     return 1 if errores else 0
 
 

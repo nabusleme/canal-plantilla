@@ -21,14 +21,21 @@
  },
  "idioma": "Español latino neutro",
  "publico": "todo público",
+ "paises_publico": "Chile, México, Argentina, Perú y Colombia",
  "contenido_para_ninos": false,
  "temas": "ciencia, animales, espacio, cuerpo humano, planeta Tierra, inventos e historia",
- "cierre_dato": "¡Sígueme para más datos curiosos!",
- "cierre_trivia": "¿Acertaste? ¡Cuéntame en los comentarios y sígueme para más preguntas!",
+ "formato": "que_pasaria",
+ "estilo_video": "2d",
+ "videos_por_dia": 1,
+ "hora_publicar": "no",
+ "zona_horaria": "America/Santiago",
+ "cierre_dato": "¡Sígueme: todos los días te cuento algo increíble!",
+ "cierre_trivia": "¿Acertaste? ¡Escribe tu letra en los comentarios y sígueme para una pregunta nueva cada día!",
  "palabra_salto": "sígueme",
  "etiqueta_dato": "DATO CURIOSO",
+ "etiqueta_que_pasaria": "¿QUÉ PASARÍA SI...?",
  "etiqueta_trivia": "TRIVIA",
- "hashtags": "#Shorts #DatosCuriosos #PompónCurioso #SabíasQue",
+ "hashtags": "#Shorts #QuéPasaríaSi #PompónCurioso #Curiosidades",
  "hashtags_largo": "#DatosCuriosos #PompónCurioso #SabíasQue #Curiosidades",
  "temas_trivia_larga": [
   [
@@ -79,7 +86,19 @@
  "categoria_youtube": "27",
  "voz": {
   "nombre": "es-MX-JorgeNeural",
-  "velocidad": "+5%",
-  "tono": "+10Hz"
+  "velocidad": "+15%",
+  "tono": "+20Hz"
+ },
+ "hashtags_formato": {
+  "que_pasaria": "#QuéPasaríaSi",
+  "trivia": "#Trivia",
+  "dato": "#DatosCuriosos"
+ },
+ "personaje_3d": {
+  "piel": "#fbf8f2",
+  "principal": "#2f6bf0",
+  "gorro": true,
+  "bufanda": true,
+  "orejas": "ninguna"
  }
 }

@@ -16,7 +16,7 @@ import { alfa, C as P, ROJO } from "./estilo";
 const SORPRESA: Pose = { ...POSE_BASE, ojosTam: 1.35, boca: 0.75, cabeza: 7 };
 
 /** Fondo de rayos (estilo "explosión") que salen desde (x, y). */
-const Rayos: React.FC<{ x: string; y: string; a: string; b: string; centro: string }> = ({ x, y, a, b, centro }) => (
+export const Rayos: React.FC<{ x: string; y: string; a: string; b: string; centro: string }> = ({ x, y, a, b, centro }) => (
   <AbsoluteFill>
     <AbsoluteFill style={{ background: `repeating-conic-gradient(from 0deg at ${x} ${y}, ${a} 0deg 9deg, ${b} 9deg 18deg)` }} />
     <AbsoluteFill style={{ background: `radial-gradient(circle at ${x} ${y}, ${centro} 0%, transparent 45%)` }} />
@@ -39,8 +39,11 @@ const Tarjeta: React.FC<{ svg?: string; tam: number; giro: number; style?: React
 );
 
 /** Texto en varias líneas; la última palabra va en color de acento. */
-const Titular: React.FC<{ texto: string; tam: number; ancho: number; alinear?: "center" | "left" }> = (
-  { texto: t, tam, ancho, alinear = "center" }) => {
+/** porPalabra: estilo extra de cada palabra (el gancho del Short las anima una por una). */
+export const Titular: React.FC<{
+  texto: string; tam: number; ancho: number; alinear?: "center" | "left";
+  porPalabra?: (i: number, n: number) => React.CSSProperties;
+}> = ({ texto: t, tam, ancho, alinear = "center", porPalabra }) => {
   const palabras = t.toUpperCase().split(/\s+/).filter(Boolean);
   return (
     <div style={{
@@ -48,14 +51,17 @@ const Titular: React.FC<{ texto: string; tam: number; ancho: number; alinear?: "
       justifyContent: alinear === "center" ? "center" : "flex-start", textAlign: alinear,
     }}>
       {palabras.map((p, i) => (
-        <span key={i} style={texto(tam, i === palabras.length - 1 ? P.acento : "#ffffff", tam * 0.16)}>{p}</span>
+        <span key={i} style={{
+          ...texto(tam, i === palabras.length - 1 ? P.acento : "#ffffff", tam * 0.16),
+          ...(porPalabra ? { display: "inline-block", ...porPalabra(i, palabras.length) } : {}),
+        }}>{p}</span>
       ))}
     </div>
   );
 };
 
 /** Flecha curva que apunta al dibujo. */
-const Flecha: React.FC<{ style: React.CSSProperties; giro?: number }> = ({ style, giro = 0 }) => (
+export const Flecha: React.FC<{ style: React.CSSProperties; giro?: number }> = ({ style, giro = 0 }) => (
   <svg viewBox="0 0 200 200" style={{ position: "absolute", transform: `rotate(${giro}deg)`, overflow: "visible", ...style }}>
     <path d="M30 170 Q 40 60 150 45" fill="none" stroke={P.tinta} strokeWidth={34} strokeLinecap="round" />
     <path d="M30 170 Q 40 60 150 45" fill="none" stroke={ROJO} strokeWidth={20} strokeLinecap="round" />
@@ -63,7 +69,7 @@ const Flecha: React.FC<{ style: React.CSSProperties; giro?: number }> = ({ style
   </svg>
 );
 
-const largoTitular = (t: string) => Math.max(...t.split(/\s+/).map((p) => p.length), 1);
+export const largoTitular = (t: string) => Math.max(...t.split(/\s+/).map((p) => p.length), 1);
 
 export type DatosMiniaturaShort = { texto: string; svg?: string; trivia?: boolean };
 

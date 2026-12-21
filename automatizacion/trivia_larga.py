@@ -46,7 +46,8 @@ def escribir_preguntas(tema: str, cantidad: int) -> list[dict]:
         log(f"Pregunta {k} de {cantidad}")
         try:
             g = escribir_guion(usados, tema=f"{tema} (una pregunta distinta de las anteriores)",
-                               log=log, formato="trivia")
+                               log=log, formato="trivia",
+                               evitar_respuestas=[p["correcta"] for p in preguntas[-2:]])  # no 2 iguales seguidas
         except ErrorIA as ex:
             log(f"  Se omite: {ex}")
             continue

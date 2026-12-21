@@ -21,3 +21,12 @@ HASHTAGS = CANAL["hashtags"]
 CATEGORIA = str(CANAL.get("categoria_youtube", "27"))
 HASHTAGS_LARGO = CANAL.get("hashtags_largo") or " ".join(h for h in HASHTAGS.split() if h.lower() != "#shorts")
 TEMAS_TRIVIA_LARGA = CANAL.get("temas_trivia_larga", [])
+
+# Desde la versión 2 de la plantilla (2026-12-21)
+PAISES = CANAL.get("paises_publico", "Chile, México, Argentina, Perú y Colombia")  # de dónde es casi todo el público
+ZONA = CANAL.get("zona_horaria", "America/Santiago")
+HORA_PUBLICAR = CANAL.get("hora_publicar", "18:00")
+FORMATO = CANAL.get("formato", "que_pasaria")  # formato del automático: "que_pasaria" o "alternar" (dato y trivia)
+HASHTAGS_FORMATO = CANAL.get("hashtags_formato", {"que_pasaria": "#QuéPasaríaSi", "trivia": "#Trivia",
+                                                   "dato": "#DatosCuriosos"})
+PERSONAJE_3D = CANAL.get("personaje_3d", {})
