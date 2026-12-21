@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   recopilar:
+    # no corre en el repo plantilla (no tiene canal ni claves): solo en los canales creados desde ella
+    if: ${{ !github.event.repository.is_template }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
