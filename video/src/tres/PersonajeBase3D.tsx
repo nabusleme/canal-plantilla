@@ -285,7 +285,7 @@ export const PersonajeBase3D: React.FC<PropsPersonaje3D> = ({
         {/* cuerpo */}
         <mesh position={[0, 1.02, 0]} scale={[1, 1.05, 0.9]} castShadow receiveShadow>
           <sphereGeometry args={[0.5, 48, 32]} />
-          <meshPhysicalMaterial color={rayas ? "#ffffff" : CUERPO} map={rayas} roughness={0.45} clearcoat={0.35} clearcoatRoughness={0.4} />
+          <meshPhysicalMaterial key={rayas ? "rayas" : "liso"} color={rayas ? "#ffffff" : CUERPO} map={rayas} roughness={0.45} clearcoat={0.35} clearcoatRoughness={0.4} />
         </mesh>
         {/* pancita más clara */}
         {!rayas && (
@@ -295,7 +295,7 @@ export const PersonajeBase3D: React.FC<PropsPersonaje3D> = ({
           </mesh>
         )}
 
-        <Cola tipo={a.cola} C={C} cuerpo={CUERPO} mueve={Math.sin(p.paso * 2) * 0.25 * p.caminando + Math.sin(p.saludoFase * 0.5) * 0.1 * p.saludo} />
+        <Cola key={`cola-${a.cola}`} tipo={a.cola} C={C} cuerpo={CUERPO} mueve={Math.sin(p.paso * 2) * 0.25 * p.caminando + Math.sin(p.saludoFase * 0.5) * 0.1 * p.saludo} />
 
         {/* brazos */}
         <group position={[-0.47, 1.22, 0]} rotation={[vaiven * 0.8, 0, -0.35]}>
@@ -319,14 +319,14 @@ export const PersonajeBase3D: React.FC<PropsPersonaje3D> = ({
           </mesh>
         </group>
 
-        <Cuello tipo={a.accesorio} C={C} bufanda={bufanda} vaiven={vaiven} />
+        <Cuello key={`cuello-${a.accesorio}`} tipo={a.accesorio} C={C} bufanda={bufanda} vaiven={vaiven} />
 
         {/* cabeza */}
         <group position={[0, yCabeza, 0]} rotation={[0, 0, p.ladeo]}>
-          <FormaCabeza forma={a.forma} m={m} piel={C.piel} />
-          <Orejas tipo={a.orejas} forma={a.forma} m={m} C={C} casco={casco} />
-          <Cara a={a} C={C} p={p} pegar={pegar} m={m} />
-          {!casco && <Encima tipo={a.sombrero} forma={a.forma} m={m} C={C} pegar={pegar} />}
+          <FormaCabeza key={`cabeza-${a.forma}`} forma={a.forma} m={m} piel={C.piel} />
+          <Orejas key={`orejas-${a.orejas}-${a.forma}`} tipo={a.orejas} forma={a.forma} m={m} C={C} casco={casco} />
+          <Cara key={`cara-${a.forma}`} a={a} C={C} p={p} pegar={pegar} m={m} />
+          {!casco && <Encima key={`encima-${a.sombrero}-${a.forma}`} tipo={a.sombrero} forma={a.forma} m={m} C={C} pegar={pegar} />}
           {/* casco de astronauta (opcional) */}
           {casco && (
             <>
