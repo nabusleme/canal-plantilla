@@ -297,13 +297,33 @@ def caratula_short(g: dict, destino: Path) -> None:
             log(f"No se pudo hacer la carátula 3D de la trivia, va la 2D: {str(ex)[:200]}")
         ilus = []
     texto = g.get("miniatura") or (ilus[0]["etiqueta"] if ilus else g["titulo"])
+    etiqueta = None
+    if g.get("formato") == "que_pasaria" and g.get("titular"):
+        # el escenario dicho claro ("¿TAMAÑO HORMIGA?"), no un acertijo ("UNA GOTA TE ATRAPA"): en la
+        # cuadrícula del canal y en TikTok la carátula tiene que decir de qué trata el video
+        texto, etiqueta = g["titular"], CANAL.get("etiqueta_que_pasaria", "¿QUÉ PASARÍA SI...?")
     if g.get("estilo") == "3d" and g.get("tomas3d"):  # la primera escena del video, congelada
         primera = {k: v for k, v in g["tomas3d"][0].items() if k != "n"} | {"desde": 0, "hasta": 4}
+        props: dict = {"texto": texto, "toma": primera}
+        if etiqueta:
+            props["etiqueta"] = etiqueta
+        temporal = None
+        if primera.get("escena") == "foto" and primera.get("foto"):
+            # el fondo realista: public/episodios ya se borró tras el render, se vuelve a copiar solo esa foto
+            origen = destino / "fotos" / Path(primera["foto"]).name
+            if origen.exists():
+                temporal = EPISODIOS / f"caratula_{destino.name}"
+                temporal.mkdir(parents=True, exist_ok=True)
+                shutil.copy(origen, temporal / origen.name)
+                props["foto"] = f"episodios/{temporal.name}/{origen.name}"
         try:
-            still("Miniatura3D", destino / "miniatura.jpg", {"texto": texto, "toma": primera}, tres_d=True)
+            still("Miniatura3D", destino / "miniatura.jpg", props, tres_d=True)
             return
         except RuntimeError as ex:
             log(f"No se pudo hacer la carátula 3D, va la 2D: {str(ex)[:200]}")
+        finally:
+            if temporal:
+                shutil.rmtree(temporal, ignore_errors=True)
     try:
         still("MiniaturaShort", destino / "miniatura.jpg",
               {"texto": texto, "svg": ilus[0]["svg"] if ilus else None, "trivia": g.get("formato") == "trivia"})
